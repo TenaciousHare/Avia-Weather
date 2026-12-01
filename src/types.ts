@@ -1,49 +1,73 @@
-export interface Metar {
-  station: string;
-  flight_rules: string;
-  raw: string;
-  temperature: { value: number };
-  wind_direction: { value: number | null; repr: string } | null;
-  wind_speed: { value: number };
-  wind_gust: { value: number } | null;
-  clouds: { type: string; altitude: number; repr: string }[];
-  time: { dt: string };
-  visibility: { repr: string; value: number };
-  dewpoint: { value: number };
-  altimeter: { value: number };
-  units: { altimeter: string };
-}
+import { z } from "zod";
 
-export interface Station {
-  name: string;
-  city: string;
-  country: string;
-  elevation_ft: number;
-  latitude: number;
-  longitude: number;
-}
-export interface Taf {
-  raw: string;
-  start_time: AvwxTime;
-  end_time: AvwxTime;
-  forecast: TafPeriod[];
-}
+export const FlightRulesSchema = z.enum(["VFR", "MVFR", "IFR", "LIFR"]);
+export type FlightRules = z.infer<typeof FlightRulesSchema>;
+// wartość spoza listy (albo brak pola) nie psuje całej karty, tylko zamienia się w null
+const flightRules = FlightRulesSchema.nullable().catch(null);
 
-export interface AvwxTime {
-  dt: string; // ISO: 2026-10-03T12:00:00Z"
-  repr: string; // kod surowy "0312"
-}
+export const MetarSchema = z.object({
+  station: z.string(),
+  flight_rules: flightRules,
+  raw: z.string(),
+  temperature: z.object({ value: z.number() }),
+  wind_direction: z
+    .object({ value: z.number().nullable(), repr: z.string() })
+    .nullable(),
+  wind_speed: z.object({ value: z.number() }),
+  wind_gust: z.object({ value: z.number() }).nullable(),
+  clouds: z.array(
+    z.object({ type: z.string(), altitude: z.number(), repr: z.string() }),
+  ),
+  time: z.object({ dt: z.string() }),
+  visibility: z.object({ repr: z.string(), value: z.number() }),
+  dewpoint: z.object({ value: z.number() }),
+  altimeter: z.object({ value: z.number() }),
+  units: z.object({ altimeter: z.string() }),
+});
 
-export interface TafPeriod {
-  type: string; // "FROM" | "BECMG" | "TEMPO" ...
-  probability: { value: number; repr: string; spoken: string } | null; // dla grup PROB30/40
-  start_time: AvwxTime;
-  end_time: AvwxTime;
-  flight_rules: string;
-  wind_direction: { value: number | null; repr: string } | null;
-  wind_speed: { value: number } | null;
-  wind_gust: { value: number } | null;
-  visibility: { repr: string; value: number } | null;
-  clouds: { type: string; altitude: number; repr: string }[];
-  raw: string;
-}
+export type Metar = z.infer<typeof MetarSchema>;
+export const StationSchema = z.object({
+  name: z.string(),
+  city: z.string(),
+  country: z.string(),
+  elevation_ft: z.number(),
+  latitude: z.number(),
+  longitude: z.number(),
+});
+
+export type Station = z.infer<typeof StationSchema>;
+
+const AvwxTimeSchema = z.object({
+  dt: z.string(), // ISO: "2026-10-03T12:00:00Z"
+  repr: z.string(), // kod surowy "0312"
+});
+export type AvwxTime = z.infer<typeof AvwxTimeSchema>;
+
+const TafPeriodSchema = z.object({
+  type: z.string(), // "FROM" | "BECMG" | "TEMPO" ...
+  probability: z
+    .object({ value: z.number(), repr: z.string(), spoken: z.string() })
+    .nullable(), // dla grup PROB30/40
+  start_time: AvwxTimeSchema,
+  end_time: AvwxTimeSchema,
+  flight_rules: flightRules,
+  wind_direction: z
+    .object({ value: z.number().nullable(), repr: z.string() })
+    .nullable(),
+  wind_speed: z.object({ value: z.number() }).nullable(),
+  wind_gust: z.object({ value: z.number() }).nullable(),
+  visibility: z.object({ repr: z.string(), value: z.number() }).nullable(),
+  clouds: z.array(
+    z.object({ type: z.string(), altitude: z.number(), repr: z.string() }),
+  ),
+  raw: z.string(),
+});
+export type TafPeriod = z.infer<typeof TafPeriodSchema>;
+
+export const TafSchema = z.object({
+  raw: z.string(),
+  start_time: AvwxTimeSchema,
+  end_time: AvwxTimeSchema,
+  forecast: z.array(TafPeriodSchema),
+});
+export type Taf = z.infer<typeof TafSchema>;
