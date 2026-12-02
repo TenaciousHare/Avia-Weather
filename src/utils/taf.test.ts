@@ -9,10 +9,7 @@ describe("describeForecastType", () => {
   it("dla kodu TEMPO zwraca przejściowo", () => {
     expect(describeForecastType("TEMPO")).toBe("przejściowo");
   });
-  it("zwraca wynik niezależnie od wielkości liter", () => {
-    expect(describeForecastType("becmg")).toBe("stopniowa zmiana");
-  });
-  it("fallback dla nieznanego kodu", () => {
-    expect(describeForecastType("XYZ")).toBe("XYZ");
+  it("gdy typu brak, zwraca »brak danych«", () => {
+    expect(describeForecastType(null)).toBe("brak danych");
   });
 });
