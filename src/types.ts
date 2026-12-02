@@ -5,6 +5,12 @@ export type FlightRules = z.infer<typeof FlightRulesSchema>;
 // wartość spoza listy (albo brak pola) nie psuje całej karty, tylko zamienia się w null
 const flightRules = FlightRulesSchema.nullable().catch(null);
 
+export const ForecastTypeSchema = z.enum(["FROM", "BECMG", "TEMPO", "INTER"]);
+
+export type ForecastType = z.infer<typeof ForecastTypeSchema>;
+
+const forecastType = ForecastTypeSchema.nullable().catch(null);
+
 export const MetarSchema = z.object({
   station: z.string(),
   flight_rules: flightRules,
@@ -44,7 +50,7 @@ const AvwxTimeSchema = z.object({
 export type AvwxTime = z.infer<typeof AvwxTimeSchema>;
 
 const TafPeriodSchema = z.object({
-  type: z.string(), // "FROM" | "BECMG" | "TEMPO" ...
+  type: forecastType,
   probability: z
     .object({ value: z.number(), repr: z.string(), spoken: z.string() })
     .nullable(), // dla grup PROB30/40
